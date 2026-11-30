@@ -1,0 +1,38 @@
+services:
+    easyappointments:
+        build: .
+        restart: unless-stopped
+        expose:
+            - '80'
+        environment:
+            BASE_URL: ${BASE_URL:?Set BASE_URL to the public URL}
+            LANGUAGE: ${LANGUAGE:-english}
+            DB_HOST: mysql
+            DB_NAME: easyappointments
+            DB_USERNAME: easyappointments
+            DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+        volumes:
+            - app_storage:/var/www/html/storage
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+    mysql:
+        image: mysql:8.0
+        restart: unless-stopped
+        environment:
+            MYSQL_DATABASE: easyappointments
+            MYSQL_USER: easyappointments
+            MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
+        volumes:
+            - mysql_data:/var/lib/mysql
+        healthcheck:
+            test: ['CMD-SHELL', 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1"']
+            interval: 10s
+            timeout: 5s
+            retries: 15
+
+volumes:
+    app_storage:
+    mysql_data:
